@@ -172,6 +172,12 @@ npm run deploy:prod
 
 値は本番フロントエンドの URL 自身を指定する。`frontend/functions/api/[[path]].ts` が `/api/*` を同一オリジンで受けてバックエンドへプロキシする構成のため、バックエンドの URL を直接指定すると Cookie がクロスサイト扱いになり認証が壊れる。
 
+プロキシは Service Binding でバックエンドを呼び出す。バックエンドは本番で公開 URL（`workers.dev`・プレビュー URL）を無効にしているため、Service Binding 以外からは呼び出せない。Pages プロジェクトの Settings → Bindings で、以下の Service Binding を設定する。
+
+| 変数名 | Service |
+|---|---|
+| `BACKEND` | `ranking-maker-backend-production` |
+
 ```bash
 cd frontend
 VITE_APP_API_URL=https://<Pages のデプロイ先URL> npm run build
