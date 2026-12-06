@@ -4,15 +4,14 @@ import { paths } from '@/config/paths';
 import { useAppNavigation } from '@/hooks/use-app-navigation';
 import { resetLogin } from '@/stores/access-token-store';
 import { useState } from 'react';
-import { HiOutlineListBullet, HiOutlinePlusCircle, HiOutlineTrash } from 'react-icons/hi2';
+import { HiOutlineHome, HiOutlinePlusCircle, HiOutlineTrash } from 'react-icons/hi2';
 import { Outlet } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { LoginUserContext } from './login-user-provider';
 import { ThemeSelectDialogContainer } from './theme-select-dialog-container';
 
 const navItems = [
-    // { to: paths.home.path, label: 'ホーム', icon: <HiOutlineHome className="h-5 w-5 shrink-0" />, isProtected: paths.home.isProtected },
-    { to: paths.ranking.path, label: 'ホーム', icon: <HiOutlineListBullet className="h-5 w-5 shrink-0" />, isProtected: paths.ranking.isProtected },
+    { to: paths.ranking.path, label: 'ホーム', icon: <HiOutlineHome className="h-5 w-5 shrink-0" />, isProtected: paths.ranking.isProtected },
     { to: paths.rankingCreate.path, label: 'ランキング作成', icon: <HiOutlinePlusCircle className="h-5 w-5 shrink-0" />, isProtected: paths.rankingCreate.isProtected },
     { to: paths.trash.path, label: 'ゴミ箱', icon: <HiOutlineTrash className="h-5 w-5 shrink-0" />, isProtected: paths.trash.isProtected },
 ];
