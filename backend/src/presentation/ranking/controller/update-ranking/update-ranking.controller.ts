@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import { UpdateRankingUsecase } from "../../../../application";
 import { API_ENDPOINT, HTTP_STATUS } from "../../../../constant";
-import { ContentModerationDomainService, IconValidityDomainService, type RankingValidationError, RankingTitleUniquenessDomainService, TagResolutionDomainService, TagUsageDomainService, UserId } from "../../../../domain";
-import { ContentModerationRepository, IconValidityRepository, RankingTitleUniquenessRepository, TagResolutionRepository, TagUsageRepository, UpdateRankingRepository } from "../../../../infrastructure";
+import { IconValidityDomainService, type RankingValidationError, RankingTitleUniquenessDomainService, TagResolutionDomainService, TagUsageDomainService, UserId } from "../../../../domain";
+import { IconValidityRepository, RankingTitleUniquenessRepository, TagResolutionRepository, TagUsageRepository, UpdateRankingRepository } from "../../../../infrastructure";
 import { authMiddleware, validatorMiddleware } from "../../../../middleware";
 import { RankingIdParamSchema } from "../../../../schema";
 import type { AppEnv } from "../../../../types";
-import { toInappropriateContentError, toInputErrorMessage } from "../../error-message";
+import { toInputErrorMessage } from "../../error-message";
 import { UpdateRankingSchema } from "../../schema";
 
 /**
@@ -41,11 +41,10 @@ const updateRanking = new Hono<AppEnv>().patch(API_ENDPOINT.RANKING_ID,
     const { rankingId } = c.req.valid("param");
     const body = c.req.valid("json");
     const uniquenessService = new RankingTitleUniquenessDomainService(new RankingTitleUniquenessRepository(db));
-    const contentModerationService = new ContentModerationDomainService(new ContentModerationRepository(c.env.AI));
     const iconValidityService = new IconValidityDomainService(new IconValidityRepository(db));
     const tagResolutionService = new TagResolutionDomainService(new TagResolutionRepository(db));
     const tagUsageService = new TagUsageDomainService(new TagUsageRepository(db));
-    const service = new UpdateRankingUsecase(new UpdateRankingRepository(db), uniquenessService, contentModerationService, iconValidityService, tagResolutionService, tagUsageService);
+    const service = new UpdateRankingUsecase(new UpdateRankingRepository(db), uniquenessService, iconValidityService, tagResolutionService, tagUsageService);
 
     const result = await service.execute({ userId, rankingId, body });
 
@@ -68,8 +67,6 @@ const updateRanking = new Hono<AppEnv>().patch(API_ENDPOINT.RANKING_ID,
             return c.json({ message: "同名のランキングが既に存在します。" }, HTTP_STATUS.CONFLICT);
           case "INVALID_ICON":
             return c.json({ message: "入力エラー", data: [{ field: "icon", message: "指定されたアイコンは存在しません。" }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
-          case "INAPPROPRIATE_CONTENT":
-            return c.json({ message: "不適切な内容が含まれています。", data: error.targets.map(toInappropriateContentError) }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
           default: {
             // 全てのエラー種別を網羅していることを型で保証する
             error satisfies never;

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { CreateRankingUsecase } from "..";
-import type { IContentModerationRepository, ICreateRankingRepository, IIconValidityRepository, IRankingTitleUniquenessRepository, ITagResolutionRepository } from "../../../../domain/ranking";
-import { ContentModerationDomainService, IconValidityDomainService, RankingTitleUniquenessDomainService, TagAggregate, TagId, TagName, TagResolutionDomainService } from "../../../../domain/ranking";
+import type { ICreateRankingRepository, IIconValidityRepository, IRankingTitleUniquenessRepository, ITagResolutionRepository } from "../../../../domain/ranking";
+import { IconValidityDomainService, RankingTitleUniquenessDomainService, TagAggregate, TagId, TagName, TagResolutionDomainService } from "../../../../domain/ranking";
 import { UserId } from "../../../../domain/shared";
 
 const userId = UserId.of("user-1");
@@ -12,20 +12,17 @@ function buildBody(tags: string[]) {
 
 describe("CreateRankingUsecase", () => {
   let repository: ICreateRankingRepository;
-  let moderationRepository: IContentModerationRepository;
   let tagResolutionRepository: ITagResolutionRepository;
   let usecase: CreateRankingUsecase;
 
   beforeEach(() => {
     repository = { createRanking: vi.fn() };
     const titleRepository: IRankingTitleUniquenessRepository = { findRanking: vi.fn().mockResolvedValue([]), findRankings: vi.fn() };
-    moderationRepository = { detectInappropriateIndexes: vi.fn().mockResolvedValue([]) };
     const iconRepository: IIconValidityRepository = { exists: vi.fn().mockResolvedValue(true) };
     tagResolutionRepository = { findTags: vi.fn().mockResolvedValue([]) };
     usecase = new CreateRankingUsecase(
       repository,
       new RankingTitleUniquenessDomainService(titleRepository),
-      new ContentModerationDomainService(moderationRepository),
       new IconValidityDomainService(iconRepository),
       new TagResolutionDomainService(tagResolutionRepository),
     );
@@ -76,17 +73,5 @@ describe("CreateRankingUsecase", () => {
     const [ranking, newTags] = vi.mocked(repository.createRanking).mock.calls[0];
     expect(newTags.map((e) => e.name)).toEqual(["寿司"]);
     expect(ranking.toSnapshot().rankingTagList.map((e) => e.tagId)).toEqual(["tag-existing", newTags[0].id]);
-  });
-
-  it("新規タグのタグ名が不適切と判定された場合は作成しないこと", async () => {
-    vi.mocked(moderationRepository.detectInappropriateIndexes).mockResolvedValue([2]);
-
-    const result = await usecase.execute({ userId, body: buildBody(["不適切なタグ"]) });
-
-    expect(result.isErr()).toBe(true);
-    if (result.isErr()) {
-      expect(result.error.type).toBe("INAPPROPRIATE_CONTENT");
-    }
-    expect(repository.createRanking).not.toHaveBeenCalled();
   });
 });

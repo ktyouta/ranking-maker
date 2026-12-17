@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { CreateRankingUsecase } from "../../../../application";
 import { API_ENDPOINT, HTTP_STATUS } from "../../../../constant";
-import { ContentModerationDomainService, IconValidityDomainService, type RankingValidationError, RankingTitleUniquenessDomainService, TagResolutionDomainService, UserId } from "../../../../domain";
-import { ContentModerationRepository, CreateRankingRepository, IconValidityRepository, RankingTitleUniquenessRepository, TagResolutionRepository } from "../../../../infrastructure";
+import { IconValidityDomainService, type RankingValidationError, RankingTitleUniquenessDomainService, TagResolutionDomainService, UserId } from "../../../../domain";
+import { CreateRankingRepository, IconValidityRepository, RankingTitleUniquenessRepository, TagResolutionRepository } from "../../../../infrastructure";
 import { authMiddleware, validatorMiddleware } from "../../../../middleware";
 import type { AppEnv } from "../../../../types";
-import { toInappropriateContentError, toInputErrorMessage } from "../../error-message";
+import { toInputErrorMessage } from "../../error-message";
 import { CreateRankingSchema } from "../../schema";
 
 /**
@@ -38,10 +38,9 @@ const createRanking = new Hono<AppEnv>().post(API_ENDPOINT.RANKING,
     const userId = UserId.of(user.userId.value);
     const body = c.req.valid("json");
     const uniquenessService = new RankingTitleUniquenessDomainService(new RankingTitleUniquenessRepository(db));
-    const contentModerationService = new ContentModerationDomainService(new ContentModerationRepository(c.env.AI));
     const iconValidityService = new IconValidityDomainService(new IconValidityRepository(db));
     const tagResolutionService = new TagResolutionDomainService(new TagResolutionRepository(db));
-    const service = new CreateRankingUsecase(new CreateRankingRepository(db), uniquenessService, contentModerationService, iconValidityService, tagResolutionService);
+    const service = new CreateRankingUsecase(new CreateRankingRepository(db), uniquenessService, iconValidityService, tagResolutionService);
 
     const result = await service.execute({ userId, body });
 
@@ -62,8 +61,6 @@ const createRanking = new Hono<AppEnv>().post(API_ENDPOINT.RANKING,
             return c.json({ message: "同名のランキングが既に存在します。" }, HTTP_STATUS.CONFLICT);
           case "INVALID_ICON":
             return c.json({ message: "入力エラー", data: [{ field: "icon", message: "指定されたアイコンは存在しません。" }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
-          case "INAPPROPRIATE_CONTENT":
-            return c.json({ message: "不適切な内容が含まれています。", data: error.targets.map(toInappropriateContentError) }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
           default: {
             // 全てのエラー種別を網羅していることを型で保証する
             error satisfies never;

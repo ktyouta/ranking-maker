@@ -1,5 +1,5 @@
 import { err, ok, Result } from "neverthrow";
-import { ContentModerationDomainService, ContentModerationTarget, IconValidityDomainService, ItemMemo, type ItemMemoError, ItemName, type ItemNameError, type IUpdateRankingRepository, Order, type OrderError, PublicStatus, type PublicStatusError, type RankingValidationError, RankingIcon, type RankingIconError, RankingId, RankingMemo, type RankingMemoError, RankingOrderEntity, RankingOrderId, RankingTagEntity, RankingTagId, RankingTitle, type RankingTitleError, RankingTitleUniquenessDomainService, TagId, TagName, type TagNameError, TagResolutionDomainService, TagUsageDomainService } from "../../../../domain";
+import { IconValidityDomainService, ItemMemo, type ItemMemoError, ItemName, type ItemNameError, type IUpdateRankingRepository, Order, type OrderError, PublicStatus, type PublicStatusError, type RankingValidationError, RankingIcon, type RankingIconError, RankingId, RankingMemo, type RankingMemoError, RankingOrderEntity, RankingOrderId, RankingTagEntity, RankingTagId, RankingTitle, type RankingTitleError, RankingTitleUniquenessDomainService, TagId, TagName, type TagNameError, TagResolutionDomainService, TagUsageDomainService } from "../../../../domain";
 import { UserId } from "../../../../domain/shared";
 import { UpdateRankingResultDto } from "../../dto";
 
@@ -21,8 +21,7 @@ export type UpdateRankingError =
   | { type: "DUPLICATE_TITLE" }
   | { type: "NOT_FOUND" }
   | { type: "INVALID_ICON" }
-  | { type: "VALIDATION"; errors: RankingValidationError[] }
-  | { type: "INAPPROPRIATE_CONTENT"; targets: ContentModerationTarget[] };
+  | { type: "VALIDATION"; errors: RankingValidationError[] };
 
 type UpdateRankingItemBody = { itemName: string; order: number; memo: string };
 
@@ -61,7 +60,6 @@ function createItemParam(item: UpdateRankingItemBody, index: number) {
 export class UpdateRankingUsecase {
   constructor(private readonly repository: IUpdateRankingRepository,
     private readonly uniquenessService: RankingTitleUniquenessDomainService,
-    private readonly contentModerationService: ContentModerationDomainService,
     private readonly iconValidityService: IconValidityDomainService,
     private readonly tagResolutionService: TagResolutionDomainService,
     private readonly tagUsageService: TagUsageDomainService,
@@ -74,7 +72,7 @@ export class UpdateRankingUsecase {
    * @param body ランキングの更新内容
    * @returns 成功時は更新後のランキングの DTO。
    * 入力値が制約を満たさない（違反はすべて返し、DB は問い合わせない）・ランキングが存在しない・同名ランキングが存在する（自身を除く）・
-   * アイコンが無効・ランキングが不変条件に違反する・不適切な内容を含む場合はエラー（いずれも保存しない）
+   * アイコンが無効・ランキングが不変条件に違反する場合はエラー（いずれも保存しない）
    * @throws rankingId が空の場合（DB は問い合わせない）
    */
   async execute({ userId, rankingId, body }: PropsType): Promise<Result<UpdateRankingResultDto, UpdateRankingError>> {
@@ -131,12 +129,6 @@ export class UpdateRankingUsecase {
     }
 
     const releasedTagIds = updateResult.value;
-
-    // 不適切内容チェック
-    const inappropriateTargets = await this.contentModerationService.moderate(ranking, newTags);
-    if (inappropriateTargets.length > 0) {
-      return err({ type: "INAPPROPRIATE_CONTENT", targets: inappropriateTargets });
-    }
 
     // 手放したタグのうち、どのランキングにも紐づかなくなるタグ
     const unusedTagIds = await this.tagUsageService.findUnused({ userId, rankingId: id, releasedTagIds });

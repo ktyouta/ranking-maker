@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { UpdateRankingUsecase } from "..";
-import type { IContentModerationRepository, IIconValidityRepository, IRankingTitleUniquenessRepository, ITagResolutionRepository, ITagUsageRepository, IUpdateRankingRepository } from "../../../../domain/ranking";
-import { ContentModerationDomainService, IconValidityDomainService, PublicStatus, RankingAggregate, RankingIcon, RankingMemo, RankingTagEntity, RankingTagId, RankingTitle, RankingTitleUniquenessDomainService, TagId, TagResolutionDomainService, TagUsageDomainService } from "../../../../domain/ranking";
+import type { IIconValidityRepository, IRankingTitleUniquenessRepository, ITagResolutionRepository, ITagUsageRepository, IUpdateRankingRepository } from "../../../../domain/ranking";
+import { IconValidityDomainService, PublicStatus, RankingAggregate, RankingIcon, RankingMemo, RankingTagEntity, RankingTagId, RankingTitle, RankingTitleUniquenessDomainService, TagId, TagResolutionDomainService, TagUsageDomainService } from "../../../../domain/ranking";
 import { RankingId, UserId } from "../../../../domain/shared";
 
 const userId = UserId.of("user-1");
@@ -28,21 +28,18 @@ function buildBody(tags: string[]) {
 
 describe("UpdateRankingUsecase", () => {
   let repository: IUpdateRankingRepository;
-  let moderationRepository: IContentModerationRepository;
   let tagUsageRepository: ITagUsageRepository;
   let usecase: UpdateRankingUsecase;
 
   beforeEach(() => {
     repository = { findRanking: vi.fn(), updateRanking: vi.fn() };
     const titleRepository: IRankingTitleUniquenessRepository = { findRanking: vi.fn().mockResolvedValue([]), findRankings: vi.fn() };
-    moderationRepository = { detectInappropriateIndexes: vi.fn().mockResolvedValue([]) };
     const iconRepository: IIconValidityRepository = { exists: vi.fn().mockResolvedValue(true) };
     const tagResolutionRepository: ITagResolutionRepository = { findTags: vi.fn().mockResolvedValue([]) };
     tagUsageRepository = { findReferencedTagIds: vi.fn().mockResolvedValue([]) };
     usecase = new UpdateRankingUsecase(
       repository,
       new RankingTitleUniquenessDomainService(titleRepository),
-      new ContentModerationDomainService(moderationRepository),
       new IconValidityDomainService(iconRepository),
       new TagResolutionDomainService(tagResolutionRepository),
       new TagUsageDomainService(tagUsageRepository),
@@ -84,19 +81,6 @@ describe("UpdateRankingUsecase", () => {
     expect(newTags.map((e) => e.name)).toEqual(["新規タグ"]);
     expect(ranking.toSnapshot().rankingTagList.map((e) => e.tagId)).toEqual(newTags.map((e) => e.id));
     expect(unusedTagIds.map((e) => e.value)).toEqual(["tag-removed"]);
-  });
-
-  it("新規タグのタグ名が不適切と判定された場合は更新しないこと", async () => {
-    vi.mocked(repository.findRanking).mockResolvedValue(buildCurrentRanking([]));
-    vi.mocked(moderationRepository.detectInappropriateIndexes).mockResolvedValue([2]);
-
-    const result = await usecase.execute({ userId, rankingId: rankingId.value, body: buildBody(["不適切なタグ"]) });
-
-    expect(result.isErr()).toBe(true);
-    if (result.isErr()) {
-      expect(result.error.type).toBe("INAPPROPRIATE_CONTENT");
-    }
-    expect(repository.updateRanking).not.toHaveBeenCalled();
   });
 
   it("更新対象が存在しない場合は NOT_FOUND を返すこと", async () => {

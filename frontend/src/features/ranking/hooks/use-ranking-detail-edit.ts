@@ -32,7 +32,7 @@ export function useRankingDetailEdit({ onCancel, onSaveSuccess }: PropsType) {
     const queryClient = useQueryClient();
     // エラーメッセージ
     const [errMessage, setErrMessage] = useState(``);
-    // フィールド単位に紐付かないエラー一覧（バリデーション・不適切内容検出）
+    // フィールド単位に紐付かないエラー一覧（バリデーション）
     const [violations, setViolations] = useState<ViolationType[]>([]);
 
     // ランキング取得（Suspense対応のため取得中は呼び出し元で中断される）

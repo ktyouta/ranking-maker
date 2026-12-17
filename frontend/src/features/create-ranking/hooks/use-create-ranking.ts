@@ -25,7 +25,7 @@ export function useCreateRanking() {
     const queryClient = useQueryClient();
     // エラーメッセージ
     const [errMessage, setErrMessage] = useState(``);
-    // フィールド単位に紐付かないエラー一覧（バリデーション・不適切内容検出）
+    // フィールド単位に紐付かないエラー一覧（バリデーション）
     const [violations, setViolations] = useState<ViolationType[]>([]);
     // フォーム
     const { register, handleSubmit, watch, setValue, reset, formState: { errors }, itemFieldArray } = useCreateRankingForm();

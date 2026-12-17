@@ -10,7 +10,7 @@ type RequestType = InferRequestType<typeof endpoint>['json'];
 export type ViolationType = InferResponseType<typeof endpoint, 422>['data'][number];
 
 /**
- * バリデーションエラー・不適切内容エラーの `data` を保持する専用エラー型
+ * バリデーションエラーの `data` を保持する専用エラー型
  */
 class CreateRankingError extends Error {
     readonly violations?: ViolationType[];

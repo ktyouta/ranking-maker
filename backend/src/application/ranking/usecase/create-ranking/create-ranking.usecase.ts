@@ -1,5 +1,5 @@
 import { err, ok, Result } from "neverthrow";
-import { ContentModerationDomainService, ContentModerationTarget, IconValidityDomainService, type ICreateRankingRepository, ItemMemo, type ItemMemoError, ItemName, type ItemNameError, Order, type OrderError, PublicStatus, type PublicStatusError, RankingAggregate, type RankingValidationError, RankingIcon, type RankingIconError, RankingId, RankingMemo, type RankingMemoError, RankingOrderEntity, RankingOrderId, RankingTagEntity, RankingTagId, RankingTitle, type RankingTitleError, RankingTitleUniquenessDomainService, TagId, TagName, type TagNameError, TagResolutionDomainService } from "../../../../domain";
+import { IconValidityDomainService, type ICreateRankingRepository, ItemMemo, type ItemMemoError, ItemName, type ItemNameError, Order, type OrderError, PublicStatus, type PublicStatusError, RankingAggregate, type RankingValidationError, RankingIcon, type RankingIconError, RankingId, RankingMemo, type RankingMemoError, RankingOrderEntity, RankingOrderId, RankingTagEntity, RankingTagId, RankingTitle, type RankingTitleError, RankingTitleUniquenessDomainService, TagId, TagName, type TagNameError, TagResolutionDomainService } from "../../../../domain";
 import { UserId } from "../../../../domain/shared";
 import { CreateRankingResultDto } from "../../dto";
 
@@ -20,8 +20,7 @@ export type CreateRankingError =
   | { type: "INVALID_INPUT"; errors: CreateRankingInputError[] }
   | { type: "DUPLICATE_TITLE" }
   | { type: "INVALID_ICON" }
-  | { type: "VALIDATION"; errors: RankingValidationError[] }
-  | { type: "INAPPROPRIATE_CONTENT"; targets: ContentModerationTarget[] };
+  | { type: "VALIDATION"; errors: RankingValidationError[] };
 
 type CreateRankingItemBody = { itemName: string; order: number; memo: string };
 
@@ -59,7 +58,6 @@ function createItemParam(item: CreateRankingItemBody, index: number) {
 export class CreateRankingUsecase {
   constructor(private readonly repository: ICreateRankingRepository,
     private readonly uniquenessService: RankingTitleUniquenessDomainService,
-    private readonly contentModerationService: ContentModerationDomainService,
     private readonly iconValidityService: IconValidityDomainService,
     private readonly tagResolutionService: TagResolutionDomainService,
   ) { }
@@ -70,7 +68,7 @@ export class CreateRankingUsecase {
    * @param body ランキングの登録内容
    * @returns 成功時は作成したランキングの DTO。
    * 入力値が制約を満たさない（違反はすべて返し、DB は問い合わせない）・同名ランキングが存在する・アイコンが無効・
-   * ランキングが不変条件に違反する・不適切な内容を含む場合はエラー（いずれも保存しない）
+   * ランキングが不変条件に違反する場合はエラー（いずれも保存しない）
    */
   async execute({ userId, body }: PropsType): Promise<Result<CreateRankingResultDto, CreateRankingError>> {
 
@@ -122,12 +120,6 @@ export class CreateRankingUsecase {
     }
 
     const rankingAggrigate = aggregateResult.value;
-
-    // 不適切内容チェック
-    const inappropriateTargets = await this.contentModerationService.moderate(rankingAggrigate, newTags);
-    if (inappropriateTargets.length > 0) {
-      return err({ type: "INAPPROPRIATE_CONTENT", targets: inappropriateTargets });
-    }
 
     // ランキング作成
     await this.repository.createRanking(rankingAggrigate, newTags);
